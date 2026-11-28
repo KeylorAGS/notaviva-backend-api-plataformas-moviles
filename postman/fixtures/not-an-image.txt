@@ -1,0 +1,1 @@
+Este archivo no contiene una imagen. La API debe rechazarlo antes de llamar a Gemini.

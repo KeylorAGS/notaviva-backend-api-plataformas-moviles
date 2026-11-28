@@ -1,0 +1,332 @@
+{
+  "info": {
+    "name": "NotaViva Ronda2 - ADMIN (después de principal)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar con entorno Local. No exportar secretos/tokens. APIs aún sin IA."
+  },
+  "item": [
+    {
+      "name": "01 Login ADMIN local",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('adminEmail') || !pm.environment.get('adminPassword')) throw new Error('Configure adminEmail/adminPassword locales; no hay credenciales fijas.');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Contrato sesión', () => { pm.expect(body).to.have.all.keys('accessToken','tokenType','expiresIn','user'); pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.user).not.to.have.property('password'); });",
+              "if (pm.response.code === 200) pm.environment.set('tokenAdmin', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Lista paginada — 44",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/users?page=0&size=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Sin hashes', () => body.forEach(u => pm.expect(u).not.to.have.property('password')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Rechaza estado omitido — 400",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/users/{{userIdA}}/enabled",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código VALIDATION_ERROR', () => pm.expect(body.code).to.eql('VALIDATION_ERROR'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Suspender A — 44",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/users/{{userIdA}}/enabled",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"enabled\":false}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Suspendida', () => pm.expect(body.enabled).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 JWT anterior de A rechazado",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/users/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código AUTH_REQUIRED', () => pm.expect(body.code).to.eql('AUTH_REQUIRED'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(401));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Login de suspendido rechazado",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código AUTH_FAILED', () => pm.expect(body.code).to.eql('AUTH_FAILED'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(401));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Reactivar A — 44",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAdmin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/users/{{userIdA}}/enabled",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"enabled\":true}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Habilitada', () => pm.expect(body.enabled).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Login A tras reactivar",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Contrato sesión', () => { pm.expect(body).to.have.all.keys('accessToken','tokenType','expiresIn','user'); pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.user).not.to.have.property('password'); });",
+              "if (pm.response.code === 200) pm.environment.set('tokenA', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

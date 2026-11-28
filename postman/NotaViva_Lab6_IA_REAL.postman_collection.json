@@ -1,0 +1,243 @@
+{
+  "info": {
+    "_postman_id": "588e9ee3-da0e-49f0-a98b-39af54742471",
+    "name": "NotaViva Lab6 - Gemini REAL (consume cuota)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar después del cierre básico, con el MISMO environment. Seleccionar fixtures/jwt-note.png. Puede consumir cuota/costo según su cuenta. No repetir automáticamente: el POST de análisis crea otro apunte y vuelve a llamar a Gemini."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "01 Gemini real - analizar fixture JWT",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{closureTokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/study-ai/courses/{{closureCourseId}}/analyses",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Apunte real de JWT",
+              "type": "text"
+            },
+            {
+              "key": "images",
+              "type": "file",
+              "src": "fixtures/jwt-note.png",
+              "contentType": "image/png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "",
+              "if (pm.response.code === 201) {",
+              " const b = pm.response.json();",
+              " pm.test('Análisis completo con páginas', () => {",
+              "  pm.expect(b.status).to.eql('COMPLETED');",
+              "  pm.expect(b.result.pages).to.have.lengthOf(1);",
+              "  pm.expect(b.result.pages[0].text.length).to.be.above(20);",
+              " });",
+              " pm.test('Cobertura calculada por temas y faltante para reforzar', () => {",
+              "  const ids = new Set(b.topics.map(t => t.id));",
+              "  const covered = new Set(b.result.coveredTopics.map(t => t.topicId));",
+              "  pm.expect([...covered].every(id => ids.has(id))).to.eql(true);",
+              "  pm.expect(b.result.coveragePercent).to.eql(Math.floor(covered.size * 100 / ids.size));",
+              "  pm.expect(b.result.missingTopicIds.length).to.be.above(0);",
+              " });",
+              " pm.environment.set('closureAnalysisId', b.id);",
+              " pm.environment.set('closureExpectedCoverage', b.result.coveragePercent);",
+              " if (b.result.missingTopicIds.length) pm.environment.set('closureMissingTopicId', b.result.missingTopicIds[0]);",
+              " else pm.environment.unset('closureMissingTopicId');",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Persistencia del resultado",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{closureTokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/study-ai/analyses/{{closureAnalysisId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Resultado conservado', () => pm.expect(pm.response.json().status).to.eql('COMPLETED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Caché de cobertura integrada",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{closureTokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{closureCourseId}}/progress"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Curso sincronizado', () => pm.expect(pm.response.json().coveragePercent).to.eql(Number(pm.environment.get('closureExpectedCoverage'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Gemini real - generar refuerzo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{closureTokenA}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/study-ai/analyses/{{closureAnalysisId}}/reinforcements",
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"topicId\": {{closureMissingTopicId}} }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "",
+              "if (pm.response.code === 200) {",
+              " const b = pm.response.json();",
+              " pm.test('Tres tarjetas y tres preguntas válidas', () => {",
+              "  pm.expect(b.cards).to.have.lengthOf(3);",
+              "  pm.expect(b.questions).to.have.lengthOf(3);",
+              "  b.questions.forEach(q => {",
+              "   pm.expect(q.options).to.have.lengthOf(4);",
+              "   pm.expect(q.correctIndex).to.eql(-1);",
+              "  });",
+              " });",
+              " pm.environment.set('closureReinforcement', JSON.stringify(b));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Reutilizar refuerzo guardado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{closureTokenA}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/study-ai/analyses/{{closureAnalysisId}}/reinforcements",
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"topicId\": {{closureMissingTopicId}} }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Mismo contenido guardado', () => pm.expect(pm.response.json()).to.deep.eql(JSON.parse(pm.environment.get('closureReinforcement'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Análisis ajeno no revelado",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{closureTokenB}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/study-ai/analyses/{{closureAnalysisId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

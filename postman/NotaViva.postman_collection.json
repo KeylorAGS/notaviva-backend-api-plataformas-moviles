@@ -1,0 +1,90 @@
+{
+  "info": {
+    "name": "NotaViva - Auth y Cursos",
+    "description": "Pruebas de los endpoints de AuthController y CourseController. Requiere el backend corriendo en localhost:8080 y los datos de import-database.sql cargados.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" }
+  ],
+  "item": [
+    {
+      "name": "1. Login exitoso",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+        "pm.test('Content-Type es application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+        "pm.test('Body tiene la forma de AuthResponseDto', function () {",
+        "  var b = pm.response.json();",
+        "  pm.expect(b).to.have.all.keys('id', 'email', 'firstName', 'lastName', 'avatarUrl', 'roles');",
+        "  pm.expect(b.id).to.be.a('number');",
+        "  pm.expect(b.email).to.eql('maria@una.ac.cr');",
+        "  pm.expect(b.roles).to.be.an('array').that.includes('STUDENT');",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"maria@una.ac.cr\",\n  \"password\": \"test1234\"\n}" },
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+      }
+    },
+    {
+      "name": "2. Login credenciales invalidas (401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 401', function () { pm.response.to.have.status(401); });",
+        "pm.test('Content-Type es application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+        "pm.test('Body trae el mensaje de error', function () {",
+        "  var b = pm.response.json();",
+        "  pm.expect(b).to.have.property('error');",
+        "  pm.expect(b.error).to.be.a('string');",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"maria@una.ac.cr\",\n  \"password\": \"contrasena-incorrecta\"\n}" },
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+      }
+    },
+    {
+      "name": "3. Register exitoso (201)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+        "pm.test('Content-Type es application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+        "pm.test('Body tiene la forma de AuthResponseDto', function () {",
+        "  var b = pm.response.json();",
+        "  pm.expect(b).to.have.all.keys('id', 'email', 'firstName', 'lastName', 'avatarUrl', 'roles');",
+        "  pm.expect(b.firstName).to.eql('Nuevo');",
+        "  pm.expect(b.roles).to.be.an('array').that.includes('STUDENT');",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Nuevo\",\n  \"lastName\": \"Usuario\",\n  \"email\": \"nuevo{{$timestamp}}@una.ac.cr\",\n  \"password\": \"test1234\"\n}" },
+        "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+      }
+    },
+    {
+      "name": "4. Listar cursos del usuario",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+        "pm.test('Content-Type es application/json', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+        "pm.test('Body es lista de CourseResponseDto', function () {",
+        "  var b = pm.response.json();",
+        "  pm.expect(b).to.be.an('array').that.is.not.empty;",
+        "  b.forEach(function (c) {",
+        "    pm.expect(c).to.have.all.keys('id', 'name', 'createdBy', 'syllabusUrl', 'syllabusStatus');",
+        "    pm.expect(c.id).to.be.a('number');",
+        "    pm.expect(c.name).to.be.a('string');",
+        "  });",
+        "});"
+      ] } }],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/courses?userId=1", "host": ["{{baseUrl}}"], "path": ["courses"], "query": [{ "key": "userId", "value": "1" }] }
+      }
+    }
+  ]
+}

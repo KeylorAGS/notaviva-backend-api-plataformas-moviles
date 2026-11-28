@@ -1,0 +1,15 @@
+# Use this workspace to collaborate
+workspace:
+  id: ""
+
+localResources:
+  collections:
+    - ../NotaViva.postman_collection.json
+    - ../NotaViva_Ronda1.postman_collection.json
+    - ../NotaViva_Ronda2.postman_collection.json
+    - ../NotaViva_Ronda2_Admin.postman_collection.json
+  environments:
+    - ../NotaViva_Ronda1_Cloud.postman_environment.json
+    - ../NotaViva_Ronda1_Local.postman_environment.json
+    - ../NotaViva_Ronda2_Cloud.postman_environment.json
+    - ../NotaViva_Ronda2_Local.postman_environment.json

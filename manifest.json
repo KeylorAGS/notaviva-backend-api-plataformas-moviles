@@ -1,0 +1,100 @@
+{
+  "issue": "NV-11",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "bytes": 200,
+      "sha256": "0aaf8e889de17db421092c51766d167aa0a929527baa8715d0c1c019964cc5af"
+    },
+    {
+      "path": ".github/workflows/backend-lab6.yml",
+      "bytes": 1059,
+      "sha256": "da232b75ad6e33ba1a814a0f129b8d3b80da7dc4b7c93a61c145598351a2f0c9"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 774,
+      "sha256": "6bbe708cd5791af84249f32d64105e4622117ed04760741ca8b5aacbbbb6f7dc"
+    },
+    {
+      "path": "ARCHIVOS.md",
+      "bytes": 1202,
+      "sha256": "466c2e44c8d40129d59f0b0ac69ac7a88f00921b6f55fa6eff4e29eb6e0cd98f"
+    },
+    {
+      "path": "CONFIGURACION.md",
+      "bytes": 7128,
+      "sha256": "36458e70dc8882132ba389c5049561b292715923646b982532520a259a6df908"
+    },
+    {
+      "path": "DEFENSA.md",
+      "bytes": 1419,
+      "sha256": "ce1d4d0e7a6ca76f65181419f655599afb8516458a6f62c91675cc808cb45e70"
+    },
+    {
+      "path": "Dockerfile",
+      "bytes": 622,
+      "sha256": "240a505938b26b931874b7fa966e915e049399bf7e5c24c1faf86104aa0d5e46"
+    },
+    {
+      "path": "ISSUE.md",
+      "bytes": 1382,
+      "sha256": "5108d93295ce39310b67c0736d19450c926657d524ca783b3af52d4f7c71522e"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1561,
+      "sha256": "1f5dbdce969d80d64c0593c71cf2ba412444790920302afa3c7c015e5f903132"
+    },
+    {
+      "path": "REFERENCIAS.md",
+      "bytes": 963,
+      "sha256": "2021fa6325f25784d46350aa408cb9325ed81a09781d1322a1c5d728baede86f"
+    },
+    {
+      "path": "config/cloud.env.example",
+      "bytes": 819,
+      "sha256": "9f4bfa69bff434813064c15833bc2c7f90cccf966cbc99b75768899aec6b075a"
+    },
+    {
+      "path": "database/verify-cloud.sql",
+      "bytes": 564,
+      "sha256": "7011c8b73d6408bf3320ece625a82546cf09e88fe7e3c9673e014b7170a0e023"
+    },
+    {
+      "path": "render.yaml",
+      "bytes": 884,
+      "sha256": "c29039ba6dda15940d3775e68b68bb4d908425813cf17dd4d2363272a9ecde6c"
+    },
+    {
+      "path": "scripts/new-jwt-secret.ps1",
+      "bytes": 583,
+      "sha256": "1fda7bafe9c8442cd58afb7a87be105173dc8ad8fcd50887fcd500833233b08f"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/ops/AvailabilityController.kt",
+      "bytes": 1215,
+      "sha256": "d054b6ee94e130560ebe5f4c6ce54b156d13cd9fb8d5a777d97bd5117fb295e9"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/ops/AvailabilityService.kt",
+      "bytes": 778,
+      "sha256": "b71b9b24696e33d96e5575c8655f79cc1139349aabc9a11edc142b264dbe1af8"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/ops/CloudConfigurationGuard.kt",
+      "bytes": 2037,
+      "sha256": "f912f58396af02aa21f98099beb26570f5f96d4546e7ed8bea233e8337a7014c"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/security/SecurityConfiguration.kt",
+      "bytes": 2768,
+      "sha256": "76467d16fd11b3e238f0e4c1f243398fc0d997db11e63e3fef79f7e979fbd1a8"
+    },
+    {
+      "path": "src/main/resources/application-cloud.properties",
+      "bytes": 1124,
+      "sha256": "6a835a11bb822fc6cb975ed500b93075246fa7df0ea0ed5c6c85785441a7a4a1"
+    }
+  ]
+}

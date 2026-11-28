@@ -1,0 +1,111 @@
+{
+  "issue": "NV-13",
+  "files": [
+    {
+      "path": "CONFIGURACION_NV-13.md",
+      "bytes": 2868,
+      "sha256": "cf7311d4954b5cc7ceb471d8b9b01f5b23c36a3340a0b5a2fd3cbb05ed4c5009"
+    },
+    {
+      "path": "ISSUE_NV-13.md",
+      "bytes": 1887,
+      "sha256": "5bffdfd44f8acb01d4fb8cf71fc9df6bae4c3fc2e8fdd35f220fee9ad88c0f8e"
+    },
+    {
+      "path": "LEEME_NV-13.md",
+      "bytes": 1940,
+      "sha256": "2eed06d37effa3faa2a1c96295a3979d4184dc67b18429b7f17a6343586903a6"
+    },
+    {
+      "path": "PRUEBAS_NV-13.md",
+      "bytes": 1847,
+      "sha256": "8a779ceea9b40921a7480cc9ebbf681158f5ec9153f83c3adb7e89da19afa7ac"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2952,
+      "sha256": "6178d6e0e31e7352b4b5bf15dc991d2fcbd7e27624914c18bbd6b94ca25ca56b"
+    },
+    {
+      "path": "database/migrations/NV13_cleanup_failed_drafts.sql",
+      "bytes": 790,
+      "sha256": "9a2b2f57bdc14cdfbc3a8d00a602bac51b5ef4d1ebfdcb7becb062b545f6e690"
+    },
+    {
+      "path": "database/migrations/NV13_nullable_analysis_note.sql",
+      "bytes": 426,
+      "sha256": "bc1b0fe365f83363b9001e54fc1e8f31ff0ef21a8d08cbc368fbd774edea7d1f"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/dto/ApiErrorDto.kt",
+      "bytes": 825,
+      "sha256": "28113e3abed8e548dd2e3c78cc39a6370b27a0a5816394ac88333b5a8077fcb6"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/exception/ApiExceptionHandler.kt",
+      "bytes": 9060,
+      "sha256": "c6779656c41be0681ee9ac54fabdd1da02b1251235f52b7096376d42ea8258a6"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/repository/StudyGuardRepository.kt",
+      "bytes": 910,
+      "sha256": "fed9254029994e5213ed789bbefa1d907e978d404c761d67500b8fd38b79f622"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/service/TopicService.kt",
+      "bytes": 4014,
+      "sha256": "d4324633cc574515899104ef1bfec23dffcb400b6705e72cc7fd571e422d8639"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyAiController.kt",
+      "bytes": 4911,
+      "sha256": "ed299027339b2531d9ebc3af8a80e78066c2b74844df4bd781ed73b243409470"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyAiExceptionHandler.kt",
+      "bytes": 225,
+      "sha256": "4d10d7013e614019ba388868a5d672a8dab93cc3e6c2e39ac41e11a83d52db15"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyAiModel.kt",
+      "bytes": 3503,
+      "sha256": "e6502cc67911f99b8112c383979a9a5d63e96398293b2d519fcae5ceacdac661"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyAnalysisLifecycle.kt",
+      "bytes": 1626,
+      "sha256": "8e37b2739020b0c60b4628b754d3bb5ea418ca027c632bbdaab163f64ecb1bf4"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyAnalysisRepository.kt",
+      "bytes": 895,
+      "sha256": "4036b6ad5729c2590b1031e9ca6475cabfd4a8aeba010e470cd4044cf56baa9a"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyAnalysisStore.kt",
+      "bytes": 10881,
+      "sha256": "d62cd972bc8fb5b58ba6fdbfa3de0b3e5f9a3beb641d898bfcd751a8f5f065eb"
+    },
+    {
+      "path": "src/main/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyCourseLockRepository.kt",
+      "bytes": 854,
+      "sha256": "9526f90a51ab3a96d0ed8700e40bb875711b451ebe75bf692bf5b1d2178988bb"
+    },
+    {
+      "path": "src/test/kotlin/moviles/proyecto/notaviva_backend/exception/UnifiedErrorContractTest.kt",
+      "bytes": 1709,
+      "sha256": "3ceccb82b79bfada6c57c4ba30b0458f294f09ab9f87c6f7a8ad056a4b7904ac"
+    },
+    {
+      "path": "src/test/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyAnalysisPersistenceTest.kt",
+      "bytes": 4205,
+      "sha256": "5d8e287b0ab4481a033ebd76594b5b8879b04de37521d5df8bb2362be7f06e4a"
+    },
+    {
+      "path": "src/test/kotlin/moviles/proyecto/notaviva_backend/studyai/StudyLifecycleRegressionTest.kt",
+      "bytes": 3974,
+      "sha256": "07795880efb5efe34ca58bc1171731d3896dfc8792a1a1e68472f9193f9bc5e3"
+    }
+  ],
+  "verification": "Revisión estática; Gradle/Android/PostgreSQL pendientes por bloqueo de descarga de Gradle"
+}

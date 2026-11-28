@@ -1,0 +1,385 @@
+{
+  "info": {
+    "name": "NotaViva Lab6 Ronda1 - base backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ronda 1 local. No comprueba JWT ni IA. Ejecutar en orden con Collection Runner; deja una cuenta de prueba nueva por corrida."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Registro válido — 05 Registro",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\":\"Ana\",\"lastName\":\"Prueba\",\"email\":\"{{testEmail}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('testEmail', 'ronda1-'+Date.now()+'@una.ac.cr');",
+              "pm.collectionVariables.set('testPassword', 'Ronda1Test123');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Contrato de perfil', () => pm.expect(body).to.have.all.keys('id','email','firstName','lastName','avatarUrl','roles'));",
+              "pm.test('Registro de estudiante', () => { pm.expect(body.id).to.be.a('number'); pm.expect(body.roles).to.include('STUDENT'); pm.expect(body).not.to.have.property('password'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Login válido — 04 Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{testEmail}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Contrato de perfil', () => pm.expect(body).to.have.all.keys('id','email','firstName','lastName','avatarUrl','roles'));",
+              "pm.test('Registro de estudiante', () => { pm.expect(body.id).to.be.a('number'); pm.expect(body.roles).to.include('STUDENT'); pm.expect(body).not.to.have.property('password'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Login incorrecto — 04 Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{testEmail}}\",\"password\":\"Incorrecta123\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código AUTH_FAILED', () => pm.expect(body.code).to.eql('AUTH_FAILED'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(401));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Correo duplicado — 05 Registro",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\":\"Ana\",\"lastName\":\"Prueba\",\"email\":\"{{testEmail}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código EMAIL_EXISTS', () => pm.expect(body.code).to.eql('EMAIL_EXISTS'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(409));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Validación — 05 Registro",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\":\"\",\"lastName\":\"Mora\",\"email\":\"mal\",\"password\":\"short\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código VALIDATION_ERROR', () => pm.expect(body.code).to.eql('VALIDATION_ERROR'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });",
+              "pm.test('Campos inválidos', () => { pm.expect(body.fieldErrors).to.have.property('email'); pm.expect(body.fieldErrors).to.have.property('firstName'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 JSON roto — 04 Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código INVALID_JSON', () => pm.expect(body.code).to.eql('INVALID_JSON'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Query param ausente — 12 Mis cursos",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/courses"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código INVALID_PARAMETER', () => pm.expect(body.code).to.eql('INVALID_PARAMETER'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Query param con tipo incorrecto — 12 Mis cursos",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/courses?userId=abc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código INVALID_PARAMETER', () => pm.expect(body.code).to.eql('INVALID_PARAMETER'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Ruta inexistente",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/ruta-inexistente-ronda1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 404', () => pm.response.to.have.status(404));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código NOT_FOUND', () => pm.expect(body.code).to.eql('NOT_FOUND'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(404));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Tipo de contenido incorrecto — 04 Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/plain"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "texto",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 415', () => pm.response.to.have.status(415));",
+              "pm.test('Respuesta JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código UNSUPPORTED_MEDIA_TYPE', () => pm.expect(body.code).to.eql('UNSUPPORTED_MEDIA_TYPE'));",
+              "pm.test('Contrato de error', () => pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'));",
+              "pm.test('Estado coherente', () => pm.expect(body.status).to.eql(415));",
+              "pm.test('Sin datos sensibles', () => { pm.expect(body).not.to.have.property('password'); pm.expect(body).not.to.have.property('trace'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

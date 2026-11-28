@@ -1,0 +1,930 @@
+{
+  "info": {
+    "name": "NotaViva Ronda2 - JWT Cursos Temas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar con entorno Local. No exportar secretos/tokens. APIs aún sin IA."
+  },
+  "item": [
+    {
+      "name": "01 Sin token — 401",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{baseUrl}}/courses"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const suffix = Date.now().toString();",
+              "pm.environment.set('emailA', 'ronda2-a-'+suffix+'@una.ac.cr');",
+              "pm.environment.set('emailB', 'ronda2-b-'+suffix+'@una.ac.cr');",
+              "pm.environment.set('testPassword', 'Ronda2Test123');",
+              "['tokenA','tokenB','tokenAdmin','courseId','topicId','userIdA'].forEach(k => pm.environment.unset(k));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código AUTH_REQUIRED', () => pm.expect(body.code).to.eql('AUTH_REQUIRED'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(401));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Registro A — 05",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\":\"Ana\",\"lastName\":\"Ronda2\",\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Solo STUDENT', () => pm.expect(body.roles).to.eql(['STUDENT']));",
+              "if (pm.response.code === 201) pm.environment.set('userIdA', body.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Login A con JWT — 04",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Contrato sesión', () => { pm.expect(body).to.have.all.keys('accessToken','tokenType','expiresIn','user'); pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.user).not.to.have.property('password'); });",
+              "if (pm.response.code === 200) pm.environment.set('tokenA', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Perfil propio — 36",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/users/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Perfil del actor A', () => { pm.expect(body.id).to.eql(Number(pm.environment.get('userIdA'))); pm.expect(body).not.to.have.property('password'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Crear curso — 14",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Ronda2 Moviles\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Creador servidor', () => pm.expect(body.createdBy).to.eql(Number(pm.environment.get('userIdA'))));",
+              "if(pm.response.code === 201) pm.environment.set('courseId', body.id);",
+              "pm.test('Location', () => pm.expect(pm.response.headers.get('Location')).to.eql('/courses/'+body.id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Mis cursos filtrados — 12",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses?query=Ronda2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Curso visible', () => pm.expect(body.some(c => c.id === Number(pm.environment.get('courseId')))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Detalle por path — 12/14",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Agregar tema manual — 14",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}/topics",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"JWT\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "if(pm.response.code === 201) pm.environment.set('topicId', body.id);",
+              "pm.test('Tema del curso', () => pm.expect(body.courseId).to.eql(Number(pm.environment.get('courseId'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Temario — 14",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}/topics"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Tema JWT', () => pm.expect(body.some(t => t.name === 'JWT')).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Cobertura inicial real — 08",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}/progress"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Cobertura cero', () => pm.expect(body.coveragePercent).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Registro B",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\":\"Otro\",\"lastName\":\"Ronda2\",\"email\":\"{{emailB}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Login B",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{emailB}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Contrato sesión', () => { pm.expect(body).to.have.all.keys('accessToken','tokenType','expiresIn','user'); pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.user).not.to.have.property('password'); });",
+              "if (pm.response.code === 200) pm.environment.set('tokenB', body.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 B no ve cursos de A",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Lista vacía de B', () => pm.expect(body).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 B no lee curso A — 403",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 403', () => pm.response.to.have.status(403));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código FORBIDDEN', () => pm.expect(body.code).to.eql('FORBIDDEN'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(403));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 B no modifica curso A — 403",
+      "request": {
+        "method": "PUT",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Cambio ajeno\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 403', () => pm.response.to.have.status(403));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código FORBIDDEN', () => pm.expect(body.code).to.eql('FORBIDDEN'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(403));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Rechaza userId por query",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses?userId={{userIdA}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código INVALID_INPUT', () => pm.expect(body.code).to.eql('INVALID_INPUT'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 STUDENT no administra — 44",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/admin/users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 403', () => pm.response.to.have.status(403));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código FORBIDDEN', () => pm.expect(body.code).to.eql('FORBIDDEN'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(403));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Token inválido — 401",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{invalidToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/users/me"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('invalidToken', 'invalid.token');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código AUTH_REQUIRED', () => pm.expect(body.code).to.eql('AUTH_REQUIRED'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(401));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Registro inválido — 400",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\":\"\",\"lastName\":\"Mora\",\"email\":\"mal\",\"password\":\"short\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código VALIDATION_ERROR', () => pm.expect(body.code).to.eql('VALIDATION_ERROR'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Duplicado de correo — 409",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"firstName\":\"Ana\",\"lastName\":\"Ronda2\",\"email\":\"{{emailA}}\",\"password\":\"{{testPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código EMAIL_EXISTS', () => pm.expect(body.code).to.eql('EMAIL_EXISTS'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(409));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Duplicado de tema — 409",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}/topics",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"jwt\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código RESOURCE_CONFLICT', () => pm.expect(body.code).to.eql('RESOURCE_CONFLICT'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(409));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Curso inexistente — 404",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/999999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 404', () => pm.response.to.have.status(404));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código NOT_FOUND', () => pm.expect(body.code).to.eql('NOT_FOUND'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(404));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Login incorrecto — 401",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{emailA}}\",\"password\":\"Incorrecta123\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código AUTH_FAILED', () => pm.expect(body.code).to.eql('AUTH_FAILED'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(401));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 JSON inválido — 400",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código INVALID_JSON', () => pm.expect(body.code).to.eql('INVALID_JSON'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(400));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Ruta inexistente con token — 404",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/ruta-inexistente-ronda2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Estado 404', () => pm.response.to.have.status(404));",
+              "pm.test('Content-Type JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "const body = pm.response.json();",
+              "pm.test('Código NOT_FOUND', () => pm.expect(body.code).to.eql('NOT_FOUND'));",
+              "pm.test('Estado en JSON', () => pm.expect(body.status).to.eql(404));",
+              "pm.test('Contrato sin detalles internos', () => { pm.expect(body).to.have.all.keys('status','code','error','message','path','fieldErrors','timestamp'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

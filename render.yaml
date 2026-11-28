@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: notaviva-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: cloud
+      - key: DDL_AUTO
+        value: validate
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET_BASE64
+        sync: false
+      - key: JWT_ISSUER
+        value: https://notaviva.local
+      - key: JWT_AUDIENCE
+        value: notaviva-android
+      - key: JWT_TTL_SECONDS
+        value: "1800"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: SEED_ADMIN_ENABLED
+        value: "false"
+      - key: SEED_DEMO_ENABLED
+        value: "false"

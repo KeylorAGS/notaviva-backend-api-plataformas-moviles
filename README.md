@@ -63,3 +63,5 @@ Ver las plantillas sin secretos en `config/*.env.example` (`local`, `cloud`, `jw
 
 ## Autor
 Dave Navarro Madrigal
+Keilor Vargas Segura
+Keneth Jara Herrera
